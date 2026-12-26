@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lantern 3S — runtime root exploit for Meta Quest 3S (panther) on Horizon OS 4183210031400610, using CVE-2026-52910.">
+<meta name="theme-color" content="#0b0f14">
+<title>Lantern 3S — Quest 3S root for 4183210031400610</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --bg-2: #10161f;
+    --panel: #131b26;
+    --panel-2: #182233;
+    --line: #243044;
+    --text: #e6edf7;
+    --muted: #8fa3bd;
+    --accent: #6aa7ff;
+    --accent-2: #54e0c7;
+    --warn: #ffb454;
+    --danger: #ff6b6b;
+    --ok: #59d98e;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 600px at 75% -10%, rgba(106, 167, 255, .13), transparent 60%),
+      radial-gradient(900px 600px at 0% 20%, rgba(84, 224, 199, .08), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); }
+  code {
+    background: rgba(106, 167, 255, .1);
+    border: 1px solid rgba(106, 167, 255, .16);
+    border-radius: 5px;
+    padding: .08em .38em;
+    font-size: .9em;
+    color: #b9d4ff;
+  }
+  pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    background: #070b10;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: .86rem;
+    line-height: 1.6;
+    color: #cfe0f7;
+  }
+  pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+  .wrap { width: min(1120px, calc(100% - 2.5rem)); margin: 0 auto; }
+  .mono { font-family: var(--mono); }
+
+  /* Nav */
+  header.top {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 15, 20, .78);
+    border-bottom: 1px solid rgba(36, 48, 68, .8);
+  }
+  .nav { display: flex; align-items: center; gap: 1rem; height: 62px; }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .02em; color: var(--text); }
+  .brand .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent-2);
+    box-shadow: 0 0 0 4px rgba(84, 224, 199, .14), 0 0 18px rgba(84, 224, 199, .7);
+  }
+  .navlinks { margin-left: auto; display: flex; gap: 1.15rem; font-size: .9rem; }
+  .navlinks a { color: var(--muted); }
+  .navlinks a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 820px) { .navlinks { display: none; } }
+
+  /* Hero */
+  .hero { padding: 4.8rem 0 3.2rem; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .5rem;
+    color: var(--accent-2); font-family: var(--mono); font-size: .78rem;
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 1rem;
+  }
+  .eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--accent-2); display: inline-block; }
+  h1 {
+    font-size: clamp(2.6rem, 7vw, 4.9rem);
+    line-height: 1.02; margin: 0 0 1rem; letter-spacing: -.035em;
+    background: linear-gradient(100deg, #fff 10%, #a9c9ff 55%, #6fe7d2 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { max-width: 720px; font-size: 1.1rem; color: var(--muted); margin: 0 0 1.6rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.8rem; }
+  .pill {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .32rem .75rem; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(19, 27, 38, .8);
+    font-family: var(--mono); font-size: .76rem; color: #c6d7ee;
+  }
+  .pill.warn { border-color: rgba(255, 180, 84, .35); color: var(--warn); background: rgba(255, 180, 84, .08); }
+  .pill.good { border-color: rgba(89, 217, 142, .35); color: var(--ok); background: rgba(89, 217, 142, .08); }
+  .pill .led { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+  .actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .72rem 1.15rem; border-radius: 10px; font-weight: 650; font-size: .94rem;
+    border: 1px solid var(--line); color: var(--text); background: var(--panel);
+    transition: transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .btn:hover { text-decoration: none; border-color: #3b5375; background: var(--panel-2); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(135deg, #2f6fde, #3a86ff); border-color: #5b99ff; color: #fff; box-shadow: 0 10px 30px rgba(58, 134, 255, .25); }
+  .btn.primary:hover { background: linear-gradient(135deg, #3a7bec, #58a0ff); }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2rem; align-items: start; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  /* Terminal card */
+  .term {
+    background: #070b10; border: 1px solid var(--line); border-radius: 14px;
+    overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+  }
+  .term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .85rem; background: #0e141d; border-bottom: 1px solid var(--line); }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2a374b; display: block; }
+  .term-bar i:nth-child(1) { background: #ff5f57; } .term-bar i:nth-child(2) { background: #febc2e; } .term-bar i:nth-child(3) { background: #28c840; }
+  .term-title { margin-left: .5rem; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+  .term pre { border: 0; border-radius: 0; background: transparent; padding: 1rem 1.1rem; font-size: .8rem; }
+  .c { color: #6b819e; } .g { color: #6fe7d2; } .y { color: #ffcb6b; } .b { color: #86b7ff; } .r { color: #ff7b7b; }
+
+  /* Sections */
+  section { padding: 3.2rem 0; border-top: 1px solid rgba(36, 48, 68, .55); }
+  .sec-head { display: flex; align-items: baseline; gap: .8rem; margin-bottom: 1.3rem; }
+  .sec-num { font-family: var(--mono); color: var(--accent); font-size: .8rem; letter-spacing: .08em; }
+  h2 { font-size: clamp(1.55rem, 3.5vw, 2.1rem); letter-spacing: -.025em; margin: 0; line-height: 1.15; }
+  h3 { margin: 0 0 .45rem; font-size: 1.02rem; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: .35rem 0 1.6rem; max-width: 760px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  .card {
+    background: linear-gradient(180deg, rgba(19, 27, 38, .95), rgba(16, 22, 31, .95));
+    border: 1px solid var(--line); border-radius: 14px; padding: 1.15rem 1.2rem;
+  }
+  .card p { color: var(--muted); margin: .35rem 0 0; font-size: .93rem; }
+  .card .k { font-family: var(--mono); font-size: .72rem; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  .warn-card { border-color: rgba(255, 180, 84, .35); background: linear-gradient(180deg, rgba(255, 180, 84, .08), rgba(19, 27, 38, .9)); }
+  .warn-card h3 { color: var(--warn); }
+  .ok { color: var(--ok); } .bad { color: var(--danger); } .warn { color: var(--warn); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: rgba(19, 27, 38, .7); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: .78rem .95rem; border-bottom: 1px solid rgba(36, 48, 68, .7); vertical-align: top; }
+  th { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: rgba(7, 11, 16, .45); }
+  tr:last-child td { border-bottom: 0; }
+  td.mono, th.mono { font-family: var(--mono); font-size: .82rem; }
+  .status { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-family: var(--mono); font-size: .72rem; border: 1px solid; white-space: nowrap; }
+  .status.fixed { color: var(--danger); border-color: rgba(255, 107, 107, .35); background: rgba(255, 107, 107, .08); }
+  .status.open { color: var(--ok); border-color: rgba(89, 217, 142, .35); background: rgba(89, 217, 142, .08); }
+
+  /* Steps */
+  .steps { display: grid; gap: .8rem; counter-reset: step; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 1rem; align-items: start; background: rgba(19, 27, 38, .7); border: 1px solid var(--line); border-radius: 13px; padding: 1rem 1.1rem; }
+  .step-num {
+    counter-increment: step; width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: .85rem;
+    color: var(--accent-2); background: rgba(84, 224, 199, .09); border: 1px solid rgba(84, 224, 199, .25);
+  }
+  .step-num::before { content: "0" counter(step); }
+  .step p { margin: .2rem 0 0; color: var(--muted); font-size: .93rem; }
+
+  /* Code blocks with copy */
+  .codeblock { position: relative; }
+  .codeblock .copy {
+    position: absolute; top: .55rem; right: .55rem; z-index: 2;
+    background: #131b26; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 7px; font-family: var(--mono); font-size: .7rem; padding: .28rem .55rem; cursor: pointer;
+  }
+  .codeblock .copy:hover { color: var(--text); border-color: #3b5375; }
+  .codeblock pre { padding-top: 1.5rem; }
+
+  ul.clean { margin: .4rem 0 0; padding-left: 1.15rem; color: var(--muted); }
+  ul.clean li { margin: .38rem 0; }
+  ul.clean li::marker { color: var(--accent-2); }
+
+  footer { border-top: 1px solid rgba(36, 48, 68, .55); padding: 2rem 0 3rem; color: var(--muted); font-size: .86rem; }
+  .foot { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+  .toast {
+    position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%) translateY(20px);
+    background: #182233; color: var(--text); border: 1px solid #35527a; border-radius: 9px;
+    padding: .55rem .9rem; font-size: .84rem; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="dot"></span>LANTERN 3S</a>
+    <nav class="navlinks">
+      <a href="#target">Target</a>
+      <a href="#chain">Chain</a>
+      <a href="#usage">Usage</a>
+      <a href="#build">Build</a>
+      <a href="#profile">Profile</a>
+      <a href="#safety">Safety</a>
+      <a href="#credits">Credits</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" style="border-top:0">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Quest 3S · panther · Horizon OS</div>
+        <h1>Runtime root for<br>build 4183210031400610.</h1>
+        <p class="lede">
+          A single-file, runtime-only root exploit for the Meta Quest 3S on firmware
+          <span class="mono">4183210031400610</span>, built on the still-open
+          <span class="mono">SO_ATTACH_REUSEPORT_CBPF</span> use-after-free
+          (<strong>CVE-2026-52910</strong>). No boot patch, no partition writes.
+        </p>
+        <div class="pills">
+          <span class="pill warn"><span class="led"></span>Untested on 3140 hardware</span>
+          <span class="pill good"><span class="led"></span>CVE-2026-52910 open in 3140</span>
+          <span class="pill">Runtime only · reboot to clear</span>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="README.md">Read the README</a>
+          <a class="btn" href="panther.c">View source</a>
+          <a class="btn" href="lantern-3s">Prebuilt binary</a>
+        </div>
+      </div>
+
+      <div class="term" aria-label="Example exploit output">
+        <div class="term-bar">
+          <i></i><i></i><i></i>
+          <span class="term-title">adb shell /data/local/tmp/lantern-3s verify</span>
+        </div>
+<pre><code><span class="c"># run from adb shell (uid 2000)</span>
+<span class="b">$</span> /data/local/tmp/lantern-3s verify
+<span class="g">[+]</span> target=panther (Quest 3S) build=4183210031400610
+    kernel=5.10.252-… verified=1 profile=CVE-2026-52910-reuseport-3140
+<span class="g">[+]</span> pid=… cpu=…
+<span class="g">[+]</span> slide=0x… target=0x…
+<span class="g">[+]</span> packet tap ready (shared skb path)
+<span class="g">[+]</span> racing timer=… step=… worker_delay=… max_iter=4000
+<span class="y">[+]</span> CVE-2026-52910 won after … rounds (timer=…ns)
+<span class="y">[+]</span> uid=0 euid=0
+<span class="g">uid=0(root) gid=0(root) …</span>
+<span class="g">u:r:kernel:s0</span></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="target">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Target</h2></div>
+      <p class="sub">The payload is gated to this exact device and firmware. On any mismatch it exits before touching tracefs or sockets.</p>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th style="width:28%">Device</th><td>Meta Quest 3S (<code>panther</code>), 6 CPUs, arm64, 4 KiB pages, 39-bit VA</td></tr>
+            <tr><th>OS build</th><td><code>4183210031400610</code> — Horizon OS, Android 14</td></tr>
+            <tr><th>Kernel</th><td><code>5.10.252</code> — public source build <code>418321.3140.610</code>, commit <code>19cf300ecf</code></td></tr>
+            <tr><th>Gate checks</th><td><code>ro.product.device == panther</code> · <code>ro.build.version.incremental == 4183210031400610</code> · <code>uname -r</code> starts with <code>5.10.252</code></td></tr>
+            <tr><th>Result</th><td><code>uid=0(root)</code> with full capability masks and the kernel SELinux SID</td></tr>
+            <tr><th>Persistence</th><td class="warn">None. Runtime only. A reboot restores the original state.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card warn-card" style="margin-top:1rem">
+        <h3>Research status</h3>
+        <p>
+          The addresses for 3140 were derived from a clean rebuild of Meta's public
+          3140 kernel source and checked against the resulting <code>vmlinux</code>.
+          The reuseport race has <strong>not</strong> been run on a headset. The 2450 port it is
+          based on was also not hardware-tested. Treat this as research code: expect to tune
+          race timings and report results before trusting it.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Why not Tiramisu?</h2></div>
+      <p class="sub">Every older public chain used on the Quest 3 / 3S is fixed in 3140. The reuseport cBPF UAF is the one left open in this kernel.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Chain</th><th>Status in 3140</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Tiramisu — <code>IPV6_ADDRFORM</code> / TCPv6 UAF<br><span class="mono" style="color:var(--muted);font-size:.78rem">CVE-2026-143466</span></td>
+              <td><span class="status fixed">fixed</span></td>
+              <td><code>IPV6_ADDRFORM</code> and its <code>getsockopt</code> case are removed in 3140.</td>
+            </tr>
+            <tr>
+              <td>Tiramisu — TCP listener / ehash transitions<br><span class="mono" style="color:var(--muted);font-size:.78rem">CVE-2026-143204</span></td>
+              <td><span class="status fixed">fixed</span></td>
+              <td>3140 adds <code>unhashed_state</code> validation.</td>
+            </tr>
+            <tr>
+              <td>Lantern — POSIX CPU timer UAF<br><span class="mono" style="color:var(--muted);font-size:.78rem">CVE-2026-98260</span></td>
+              <td><span class="status fixed">fixed since 2250</span></td>
+              <td><code>posix_cpu_timers_exit()</code> now runs before <code>exec_mmap()</code>.</td>
+            </tr>
+            <tr>
+              <td>GhostLock — rtmutex waiter UAF<br><span class="mono" style="color:var(--muted);font-size:.78rem">CVE-2026-43499</span></td>
+              <td><span class="status fixed">fixed</span></td>
+              <td><code>remove_waiter()</code> now reads <code>waiter-&gt;task</code>, not <code>current</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Reuseport cBPF UAF</strong><br><span class="mono" style="color:var(--muted);font-size:.78rem">CVE-2026-52910</span></td>
+              <td><span class="status open">open in 3140</span></td>
+              <td><code>reuseport_attach_prog()</code> still frees the old program with no RCU grace period. Fixed upstream in 5.10.259.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="chain">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">03</span><h2>The chain</h2></div>
+      <p class="sub">
+        In <code>net/core/sock_reuseport.c</code> the replacement path calls
+        <code>sk_reuseport_prog_free(old_prog)</code> immediately after swapping
+        <code>reuse-&gt;prog</code>. A reader that loaded the old pointer with
+        <code>rcu_dereference_protected()</code> and holds no reference can call
+        <code>prog-&gt;bpf_func()</code> after the <code>vmalloc()</code> backing page is freed.
+      </p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h3>Arm the reuseport socket</h3>
+            <p>Two <code>SO_REUSEPORT</code> UDP sockets share a <code>struct sock_reuseport</code>. A small cBPF program is attached with <code>SO_ATTACH_REUSEPORT_CBPF</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h3>Race the replacement</h3>
+            <p>A worker repeatedly swaps in a second cBPF program while packet sends drive <code>reuseport_select_sock()</code>. The replaced program is destroyed without an RCU grace period.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h3>Reclaim the freed page</h3>
+            <p>The <code>struct bpf_prog</code> lives in a <code>vmalloc()</code> page and the free is lazy (<code>free_vmap_area_noflush</code>), so the stale TLB entry still maps it. Pipe writes reclaim that page with a forged cred page.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h3>Call the gadget</h3>
+            <p>The forged page makes <code>prog-&gt;bpf_func()</code> jump to a <code>__do_sys_capset</code> tail gadget: <code>mov x0, x20; bl commit_creds</code>. The fake cred has full caps, a static SELinux blob with <code>sid=1</code>, and <code>root_user</code> / <code>init_user_ns</code> / <code>init_groups</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num"></div>
+          <div>
+            <h3>Become root</h3>
+            <p>The process now has <code>uid=21</code> (a forged marker), calls <code>setuid(0)</code> to install a real copied cred, and <code>execve("/system/bin/sh")</code>. The forged page stays pinned by the pipe fds across exec, so its <code>-&gt;security</code> pointer is never freed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">04</span><h2>Usage</h2></div>
+      <p class="sub">No root is required to start. Run it from an adb shell or an app; the default path drops into an interactive root shell once the race wins.</p>
+      <div class="codeblock">
+        <button class="copy" type="button">copy</button>
+<pre><code># build (see below)
+./build.sh
+
+adb push lantern-3s /data/local/tmp/
+adb shell chmod 755 /data/local/tmp/lantern-3s
+
+# default: interactive root shell
+adb shell /data/local/tmp/lantern-3s
+
+# or run one command
+adb shell /data/local/tmp/lantern-3s run 'id; getenforce'
+
+# or just verify and exit
+adb shell /data/local/tmp/lantern-3s verify</code></pre>
+      </div>
+
+      <h3 style="margin-top:1.8rem">Modes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>Behavior</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">lantern-3s</td><td>Interactive root shell (default)</td></tr>
+            <tr><td class="mono">lantern-3s shell</td><td>Interactive root shell</td></tr>
+            <tr><td class="mono">lantern-3s run 'CMD'</td><td>Run one command with the root cred</td></tr>
+            <tr><td class="mono">lantern-3s verify</td><td>Win, <code>setuid(0)</code>, print <code>id</code> + SELinux context, exit</td></tr>
+            <tr><td class="mono">lantern-3s 52910</td><td>Explicit reuseport mode (same as default on 3140)</td></tr>
+            <tr><td class="mono">lantern-3s caps</td><td>Run the 2450 caps-path command with the 3140 root cred</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:1.8rem">Tuning the race</h3>
+      <p class="sub" style="margin-bottom:.8rem">The reuseport loop reads a few environment variables if the default sweep does not win.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">KN_TMIN</td><td class="mono">2000</td><td>Minimum timer interval (ns)</td></tr>
+            <tr><td class="mono">KN_TMAX</td><td class="mono">30000</td><td>Maximum timer interval (ns)</td></tr>
+            <tr><td class="mono">KN_STEP</td><td class="mono">50</td><td>Sweep step (ns)</td></tr>
+            <tr><td class="mono">KN_WDELAY</td><td class="mono">40000</td><td>Worker delay</td></tr>
+            <tr><td class="mono">KN_ITER</td><td class="mono">4000</td><td>Maximum race rounds</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codeblock" style="margin-top:1rem">
+        <button class="copy" type="button">copy</button>
+<pre><code>adb shell KN_TMIN=1500 KN_TMAX=40000 KN_ITER=20000 \
+  /data/local/tmp/lantern-3s verify</code></pre>
+      </div>
+      <p class="sub" style="margin-top:.8rem">
+        The exploit prints progress every 200 iterations and
+        <code>[-] no UAF hit after N iterations</code> on failure. Reboot if a parked helper remains after a partial attempt.
+      </p>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Build</h2></div>
+      <p class="sub">Requires the Android NDK r27+ (API 34 clang; API 21 links but breaks TLS alignment for a static binary).</p>
+      <div class="grid-2">
+        <div class="codeblock">
+          <button class="copy" type="button">copy</button>
+<pre><code>ANDROID_NDK_ROOT=/path/to/android-ndk-r27c \
+  ./build.sh</code></pre>
+        </div>
+        <div class="codeblock">
+          <button class="copy" type="button">copy</button>
+<pre><code>aarch64-linux-android34-clang -static \
+  -O2 -Wall -pthread -o lantern-3s panther.c</code></pre>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:1rem">The output is a static arm64 Android binary (<code>lantern-3s</code>, about 2.2 MB).</p>
+    </div>
+  </section>
+
+  <section id="profile">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">06</span><h2>3140 kernel profile</h2></div>
+      <p class="sub">
+        The addresses were taken from a clean rebuild of Meta's public kernel source, not from a 2450 image:
+        <code>oculus-kernel</code> at <code>19cf300ecf</code>, merged <code>oculus_anorak_defconfig</code> +
+        <code>oculus_panther_defconfig</code>, AOSP clang <code>r487747c</code> (17.0.2), AOSP GCC 4.9,
+        <code>LLVM=1 LLVM_IAS=1</code>, arm64 5.10.252 LTO, 39-bit VA.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kernel symbol / site</th><th>Link-time address</th><th>Used for</th></tr></thead>
+          <tbody>
+@@ADDR_ROWS@@
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:1rem">
+        <div class="card">
+          <div class="k">Checked</div>
+          <h3>Verification performed</h3>
+          <ul class="clean">
+            <li><code>reuseport_attach_prog()</code> still frees the old program without <code>synchronize_rcu()</code>; the 5.10.259 fix is absent.</li>
+            <li>The <code>KN_TARGET</code> gadget is the <code>mov x0, x20; bl commit_creds</code> pair in <code>__do_sys_capset</code>, with an epilogue matching <code>bpf_prog_run_save_cb</code>.</li>
+            <li>Forged-cred offsets were checked with <code>pahole</code> against the rebuilt <code>vmlinux</code>.</li>
+            <li>The SELinux blob is a 24-byte <code>.rodata</code> sequence <code>{0, 1, 0, 0, 0, 0}</code>.</li>
+          </ul>
+        </div>
+        <div class="card warn-card">
+          <div class="k" style="color:var(--warn)">Not checked</div>
+          <h3>Remaining unknowns</h3>
+          <ul class="clean">
+            <li><strong>No run on a Quest 3S.</strong> Race outcome, timing window and stability on real 3140 hardware are unknown.</li>
+            <li>The official 3140 OTA was not available to compare <code>uname -r</code>; the gate uses the <code>5.10.252</code> prefix and exact build incremental.</li>
+            <li>A different official toolchain or config could move addresses. Re-derive from the OTA vmlinux if calibration misbehaves.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">07</span><h2>Safety</h2></div>
+      <div class="grid-3">
+        <div class="card"><h3>No partition writes</h3><p>No boot image, system partition or persistent root files are installed by this exploit. A reboot removes everything.</p></div>
+        <div class="card"><h3>It can crash</h3><p>A lost race or wrong jump can panic the kernel and reboot the headset. Save your work before running it.</p></div>
+        <div class="card"><h3>Owned hardware only</h3><p>Only run this on a headset you own, with a working recovery/reset path. Do not bypass the device/build gate.</p></div>
+      </div>
+      <p class="sub" style="margin-top:1rem">
+        The payload checks <code>ro.product.device</code>, the build incremental and the kernel prefix before doing anything.
+        On a mismatch it exits with <code>TARGET_MISMATCH</code>, <code>KERNEL_MISMATCH</code> or <code>BUILD_MISMATCH</code> and never runs an exploit against uncalibrated addresses.
+      </p>
+    </div>
+  </section>
+
+  <section id="credits">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">08</span><h2>Credits</h2></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Prior work</h3>
+          <ul class="clean">
+            <li><strong>Rootbeer group</strong> — No Signal, Eclipse, Jammantech, boytt8 — Lantern timer chain and public research.</li>
+            <li><strong>mlsplays / ROOTBEER-Lantern</strong> and <strong>byteful0xFF / Pisces-Lantern</strong> (PR #21) — the CVE-2026-52910 reuseport port this profile is adapted from.</li>
+            <li><strong>woshigenm/CVE-2026-98260</strong> — original POSIX CPU-timer UAF research.</li>
+            <li><strong>NebuSec</strong> and other public CVE-2026-52910 researchers.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>This profile</h3>
+          <ul class="clean">
+            <li>3140 address derivation from Meta's public <code>oculus-kernel</code> source (commit <code>19cf300ecf</code>).</li>
+            <li>3140 gating, kernel rebuild and verification notes.</li>
+            <li>Tiramisu authors — reference point for the earlier IPV6_ADDRFORM chain fixed in 3140.</li>
+            <li>MIT licensed. See <a href="LICENSE">LICENSE</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>Lantern 3S · <span class="mono">4183210031400610</span> · CVE-2026-52910</div>
+    <div>Research code — untested on Quest 3S hardware. <a href="README.md">README</a> · <a href="panther.c">Source</a></div>
+  </div>
+</footer>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+<script>
+  (function () {
+    var toast = document.getElementById('toast');
+    var timer;
+    function show(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
+    }
+    document.querySelectorAll('.codeblock .copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pre = btn.parentElement.querySelector('pre');
+        var text = pre ? pre.innerText : '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { show('Copied to clipboard'); },
+            function () { fallback(text); });
+        } else {
+          fallback(text);
+        }
+      });
+    });
+    function fallback(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); show('Copied to clipboard'); }
+      catch (e) { show('Copy failed'); }
+      document.body.removeChild(ta);
+    }
+  })();
+</script>
+</body>
+</html>
